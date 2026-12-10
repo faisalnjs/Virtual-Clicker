@@ -868,6 +868,7 @@ export function suggestionsModal(event = null, suggestion = null) {
           { value: 'Virtual Clicker', text: 'Virtual Clicker' },
           { value: 'Homework Checker (API)', text: 'API' },
           { value: 'Theme', text: 'New Theme', selected: suggestion },
+          { value: 'Pet', text: 'Custom Pet' },
         ],
         required: true,
         disabled: suggestion,
