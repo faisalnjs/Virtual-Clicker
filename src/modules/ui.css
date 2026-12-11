@@ -846,6 +846,7 @@ body:has(.topbar) {
   align-items: center;
   justify-content: center;
   text-align: center;
+  padding: 15px;
 }
 
 [data-modal-page="store"] :nth-child(1 of .themes-grid) .theme-item h5 {

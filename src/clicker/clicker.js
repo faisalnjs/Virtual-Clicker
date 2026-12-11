@@ -11,6 +11,7 @@ import { getExtendedPeriod } from "/src/periods/periods";
 import { convertLatexToAsciiMath, convertLatexToMarkup, renderMathInElement } from "mathlive";
 import extendedSchedule from "/src/periods/extendedSchedule.json";
 import * as draw from '/src/modules/draw.js';
+import { initializeClickChain } from './click-chain.js';
 ``;
 
 function safeParseJSON(str) {
@@ -124,6 +125,75 @@ try {
   }
 
   init();
+
+  function confirmChainedClick(title, message) {
+    return new Promise(resolve => {
+      let confirmed = false;
+      const dialog = ui.prompt(title, message, [
+        { text: 'Cancel', close: true },
+        { text: 'Submit Anyway', close: true, onclick: () => { confirmed = true; } },
+      ]);
+      dialog.addEventListener('close', () => resolve(confirmed), { once: true });
+    });
+  }
+
+  initializeClickChain({
+    onActivate() {
+      const selector = document.getElementById('answer-mode-selector');
+      if (ui.getButtonSelectValue(selector) === 'draw') {
+        draw.close();
+        ui.setButtonSelectValue(selector, 'input');
+        answerMode('input');
+        document.getElementById('submit-button').removeAttribute('hidden');
+      }
+    },
+    async onSubmit(parts) {
+      const code = String(storage.get('code') || '');
+      const password = storage.get('password');
+      const makeup = storage.get('makeUpDate') || null;
+      if (!code || !password) {
+        ui.view('settings/code');
+        return false;
+      }
+      const currentPeriod = getExtendedPeriod();
+      const matchesCurrentPeriod = Number(code[0]) === currentPeriod + 1;
+      if (((new Date()).getDay() === 0 || (new Date()).getDay() === 6 || currentPeriod === -1) && !makeup) {
+        ui.view('settings/makeup');
+        return false;
+      }
+      if (!matchesCurrentPeriod && !makeup && !(await confirmChainedClick('Mismatched seat code', `Your seat code does not match the current class period (${currentPeriod + 1}). Responses may not be recorded correctly.`))) return false;
+      if (matchesCurrentPeriod && makeup && !(await confirmChainedClick('Currently in class', 'You are making up clicks for the class you are currently in. Continue submitting makeup clicks?'))) return false;
+      if (String(storage.get('code') || '') !== code || storage.get('password') !== password || (storage.get('makeUpDate') || null) !== makeup) {
+        throw new Error('Your account or makeup date changed. Review your parts and try again.');
+      }
+      const response = await fetch(`${domain}/record_clicks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usr: code, pwd: password, makeup, clicks: parts.map(({ question, answer, type }) => ({ question, answer, type })) }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Could not submit the parts. Please try again.');
+      const entries = parts.map(({ question, answer, type }) => ({ code, question, answer, type, timestamp: result.timestamp, makeup }));
+      try {
+        storage.set('history', [...(storage.get('history') || []), ...entries]);
+      } catch (error) {
+        console.error(error);
+        history.push(...entries);
+      }
+      try {
+        updateHistory();
+      } catch (error) {
+        console.error(error);
+      }
+      for (const part of parts) {
+        submitClick(code, part.question, part.pretty, makeup).catch(() => {
+          ui.toast('Parts were saved, but a Google Forms copy could not be sent.', 6000, 'error');
+        });
+      }
+      ui.modeless('<i class="bi bi-check-lg"></i>', makeup ? 'Submitted Makeups!' : 'Submitted!');
+      return true;
+    },
+  });
 
   // Process click
   function processClick(part = null) {
@@ -390,15 +460,15 @@ try {
   });
 
   // Submit to Google Forms
-  function submitClick(code, question, answer) {
+  function submitClick(code, question, answer, makeupDate = storage.get("makeUpDate")) {
     const fields = {
       "entry.1896388126": code,
-      "entry.1232458460": storage.get("makeUpDate") ? `${question} ${storage.get("makeUpDate")}` : question,
+      "entry.1232458460": makeupDate ? `${question} ${makeupDate}` : question,
       "entry.1065046570": answer,
     };
     const params = new URLSearchParams(fields).toString();
     const url = "https://docs.google.com/forms/d/e/1FAIpQLSfwDCxVqO2GuB4jhk9iAl7lzoA2TsRlX6hz052XkEHbLrbryg/formResponse?";
-    fetch(url + params, {
+    return fetch(url + params, {
       method: "POST",
       mode: "no-cors",
       headers: {
@@ -885,6 +955,7 @@ try {
         renderMathInElement(button);
         // Resubmit click
         button.addEventListener("click", () => {
+          if (document.querySelector('.clicker.chain-active')) document.getElementById('chain-toggle').click();
           questionInput.value = item.question;
           ui.view("");
           if (latex) {

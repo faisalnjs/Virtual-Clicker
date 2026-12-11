@@ -128,6 +128,142 @@ div.spacer {
   overflow: hidden;
 }
 
+#click-chain[hidden],
+.clicker.chain-active #answer-mode-selector,
+.clicker.chain-active #single-answer-label,
+.clicker.chain-active #answer-container,
+.clicker.chain-active #submit-button {
+  display: none;
+}
+
+#click-chain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  align-items: start;
+}
+
+.chain-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--surface-color);
+  height: 100%;
+}
+
+.chain-part-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chain-part-header input {
+  min-width: 0;
+  width: 4rem;
+}
+
+.chain-part input:not(.chain-suffix),
+.chain-part textarea,
+.chain-part math-field,
+.chain-part select,
+.chain-part button:not(.chain-remove) {
+  width: 100%;
+  outline: none;
+  border: 0.125rem solid var(--accent-color);
+}
+
+.chain-part input:not(.chain-suffix):focus-visible,
+.chain-part textarea:focus-visible,
+.chain-part math-field:focus-visible,
+.chain-part select:focus-visible {
+  border: none;
+}
+
+.chain-answer[hidden] {
+  display: none;
+}
+
+.chain-set-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.chain-set-items input {
+  flex: 1 1 4rem;
+  min-width: 0;
+}
+
+.chain-matrix {
+  display: grid;
+  gap: 0.25rem;
+  overflow-x: auto;
+  margin-bottom: 0.25rem;
+}
+
+.chain-matrix-row {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.chain-matrix-row input {
+  min-width: 3rem;
+  width: 100%;
+}
+
+.chain-remove {
+  margin-left: auto;
+}
+
+.chain-suffix {
+  margin-left: -5px;
+}
+
+.chain-suffix {
+  background: var(--accent-color);
+  color: var(--accent-text-color);
+  min-height: 1.75em !important;
+  height: 1.75em;
+  padding: 6px;
+}
+
+#click-chain-grid:empty {
+  display: none;
+}
+
+.chain-part:first-of-type .chain-remove {
+  opacity: 0;
+  user-select: none;
+  pointer-events: none;
+}
+
+.chain-answer > :not(:last-child) {
+  margin-bottom: 0.5rem;
+}
+
+.chain-answer:has(output) label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.chain-answer:has(output) label input {
+  flex: 1;
+  margin-left: 0.5rem;
+}
+
+.chain-part button:not(.chain-remove) {
+  height: unset;
+}
+
+#chain-status {
+  margin-bottom: 0.5rem;
+}
+
 [data-answer-mode] {
   display: flex;
   flex-direction: column;

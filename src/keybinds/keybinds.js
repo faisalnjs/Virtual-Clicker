@@ -13,7 +13,7 @@ try {
     if (e.ctrlKey) {
       if ((e.key == "Enter") && !anyDialogOpen) {
         e.preventDefault();
-        document.getElementById("submit-button").click();
+        document.getElementById(document.querySelector('.clicker.chain-active') ? "submit-chain" : "submit-button").click();
       }
       if ((e.key == ",") && !anyDialogOpen) {
         e.preventDefault();
