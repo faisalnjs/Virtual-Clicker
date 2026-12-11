@@ -150,7 +150,7 @@ select {
   cursor: pointer;
 }
 
-input {
+input:not([type="range"]):not([type="color"]) {
   cursor: text;
 }
 

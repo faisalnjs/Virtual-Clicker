@@ -77,10 +77,11 @@
           <button aria-selected="false" data-value="frq">FRQ</button>
           <button aria-selected="false" data-value="draw">Draw</button>
         </div>
+        <button type="button" id="chain-toggle" aria-pressed="false" square><i class="bi bi-link-45deg"></i></button>
       </div>
     </div>
     <div class="input-group">
-      <label for="answer-input">Answer</label>
+      <label for="answer-input" id="single-answer-label">Answer</label>
       <div class="space" id="answer-container">
         <div data-answer-mode="input">
           <div class="button-grid extra-space">
@@ -255,6 +256,14 @@
         </div>
       </div>
       <button class="pill space" id="submit-button">Submit</button>
+      <section id="click-chain" hidden>
+        <p id="chain-status" role="status"></p>
+        <div id="click-chain-grid"></div>
+        <div class="button-grid">
+          <button type="button" id="add-chain-part"><i class="bi bi-plus-lg"></i> Add Part</button>
+          <button type="button" id="submit-chain" class="submit-button"><i class="bi bi-send"></i> Submit All</button>
+        </div>
+      </section>
     </div>
   </div>
   <!-- Controls -->
