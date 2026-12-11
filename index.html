@@ -77,7 +77,12 @@
           <button aria-selected="false" data-value="frq">FRQ</button>
           <button aria-selected="false" data-value="draw">Draw</button>
         </div>
-        <button type="button" id="chain-toggle" aria-pressed="false" square><i class="bi bi-link-45deg"></i></button>
+        <button type="button" id="chain-toggle" aria-pressed="false" square><i class="bi bi-collection"></i></button>
+      </div>
+      <div id="chain-tabs" hidden>
+        <div id="chain-tab-list" role="tablist"></div>
+        <button type="button" id="add-chain-part" aria-label="Add part" tooltip="Add Part" square><i class="bi bi-plus-lg"></i></button>
+        <button type="button" id="remove-chain-part" aria-label="Remove current part" tooltip="Remove Part" square><i class="bi bi-x-lg"></i></button>
       </div>
     </div>
     <div class="input-group">
@@ -255,13 +260,10 @@
           </div>
         </div>
       </div>
-      <button class="pill space" id="submit-button">Submit</button>
+      <button class="pill space" id="submit-button"><i class="bi bi-send"></i> Click!</button>
       <section id="click-chain" hidden>
-        <p id="chain-status" role="status"></p>
-        <div id="click-chain-grid"></div>
         <div class="button-grid">
-          <button type="button" id="add-chain-part"><i class="bi bi-plus-lg"></i> Add Part</button>
-          <button type="button" id="submit-chain" class="submit-button"><i class="bi bi-send"></i> Submit All</button>
+          <button type="button" id="submit-chain" class="submit-button"><i class="bi bi-send"></i> Click All!</button>
         </div>
       </section>
     </div>
