@@ -854,7 +854,7 @@ document.querySelectorAll('[data-suggest-theme]').forEach(a => a.addEventListene
   suggestionsModal(null, `I would like to suggest a theme for publication in the theme store. Theme Code:\n${a.parentElement.parentElement.querySelector('#theme-code').value}`);
 }));
 
-export function suggestionsModal(event = null, suggestion = null) {
+export function suggestionsModal(event = null, suggestion = null, type = null) {
   view();
   let submitting = false;
   const dialog = modal({
@@ -865,10 +865,10 @@ export function suggestionsModal(event = null, suggestion = null) {
         type: 'select',
         label: 'Suggestion for',
         options: [
-          { value: 'Virtual Clicker', text: 'Virtual Clicker' },
-          { value: 'Homework Checker (API)', text: 'API' },
-          { value: 'Theme', text: 'New Theme', selected: suggestion },
-          { value: 'Pet', text: 'Custom Pet' },
+          { value: 'Virtual Clicker', text: 'Virtual Clicker', selected: type === 'Virtual Clicker' },
+          { value: 'Homework Checker (API)', text: 'API', selected: type === 'API' },
+          { value: 'Theme', text: 'New Theme', selected: suggestion || (type === 'Theme') },
+          { value: 'Pet', text: 'Custom Pet', selected: type === 'Pet' },
         ],
         required: true,
         disabled: suggestion,
