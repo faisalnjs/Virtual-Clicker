@@ -129,11 +129,43 @@ div.spacer {
 }
 
 #click-chain[hidden],
-.clicker.chain-active #answer-mode-selector,
-.clicker.chain-active #single-answer-label,
-.clicker.chain-active #answer-container,
+#chain-tabs[hidden],
+.clicker.chain-active #answer-mode-selector [data-value="draw"],
+.clicker.chain-active [data-save-part],
 .clicker.chain-active #submit-button {
   display: none;
+}
+
+#chain-tabs:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+#chain-tab-list {
+	display: flex;
+	gap: 0.25rem;
+	overflow-x: scroll;
+	cursor: grab;
+}
+
+#chain-tab-list.dragging,
+#chain-tab-list.dragging button {
+  cursor: grabbing;
+  user-select: none;
+}
+
+#chain-tab-list [aria-selected="true"] {
+  background: var(--accent-color);
+  color: var(--accent-text-color);
+}
+
+#add-chain-part {
+	margin-left: auto;
+}
+
+.chain-tab-edit {
+  width: 3rem;
 }
 
 #click-chain-grid {
@@ -258,10 +290,6 @@ div.spacer {
 
 .chain-part button:not(.chain-remove) {
   height: unset;
-}
-
-#chain-status {
-  margin-bottom: 0.5rem;
 }
 
 [data-answer-mode] {
@@ -529,6 +557,7 @@ dialog:has(.history-feed) > button {
   padding: 0.375em 0.75em;
   text-align: left;
   line-height: unset;
+  min-height: fit-content;
 }
 
 #history-feed > button > p {

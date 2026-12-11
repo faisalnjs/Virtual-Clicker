@@ -138,6 +138,61 @@ try {
   }
 
   initializeClickChain({
+    captureEditor() {
+      return {
+        mode: ui.getButtonSelectValue(document.getElementById('answer-mode-selector')),
+        choice: multipleChoice,
+        text: answerInput.value,
+        math: mf.value,
+        setType: currentSetType,
+        set: [...document.querySelectorAll('[data-set-input]')].map(input => input.value),
+        matrix: getMatrixValues(),
+        score: frqInput.value,
+        frq: [...document.querySelectorAll('.frq-parts .part input')].map(input => input.value),
+      };
+    },
+    restoreEditor(state) {
+      state ||= { mode: 'input', choice: null, text: '', math: '', setType: 'brackets', set: [''], matrix: [['', ''], ['', '']], score: '4', frq: ['', '', '', ''] };
+      answerInput.value = state.text;
+      mf.value = state.math;
+      while (document.querySelectorAll('[data-set-input]').length < state.set.length) addSet();
+      while (document.querySelectorAll('[data-set-input]').length > state.set.length) removeSet();
+      document.querySelectorAll('[data-set-input]').forEach((input, index) => { input.value = state.set[index]; });
+      ui.setButtonSelectValue(document.getElementById('set-type-selector'), state.setType);
+      currentSetType = state.setType;
+      setMatrixValues(state.matrix);
+      while (document.querySelectorAll('.frq-parts .part').length < state.frq.length) addPart();
+      while (document.querySelectorAll('.frq-parts .part').length > state.frq.length) removePart();
+      document.querySelectorAll('.frq-parts .part input').forEach((input, index) => { input.value = state.frq[index]; });
+      frqInput.value = state.score;
+      document.getElementById('frq-score').textContent = state.score;
+      ui.setButtonSelectValue(document.getElementById('answer-mode-selector'), state.mode);
+      multipleChoice = null;
+      if (state.choice) {
+        document.querySelector(`[data-multiple-choice="${state.choice.slice(-1).toLowerCase()}"]`).click();
+      } else {
+        answerMode(state.mode);
+      }
+    },
+    serializeEditor(state) {
+      if (state.choice) return { answer: state.choice, pretty: state.choice, type: 'text' };
+      if (state.mode === 'math') return { answer: state.math.trim(), pretty: state.math.trim() ? convertLatexToAsciiMath(state.math.trim()) : '', type: 'latex' };
+      if (state.mode === 'set') {
+        const values = state.set.map(value => value.replaceAll(',', '').trim()).filter(Boolean);
+        const brackets = { brackets: ['{', '}'], vector: ['<', '>'], array: ['[', ']'], coordinate: ['(', ')'], product: ['⟨', '⟩'] };
+        const [open, close] = brackets[state.setType];
+        const answer = values.length ? `${open}${values.join(', ')}${close}` : '';
+        return { answer, pretty: answer, type: 'array' };
+      }
+      if (state.mode === 'matrix') {
+        const rows = state.matrix.map(row => row.map(value => value.trim()));
+        const answer = rows.every(row => row.every(Boolean)) ? JSON.stringify(rows) : '';
+        return { answer, pretty: answer ? answer.replaceAll('["', '[').replaceAll('","', ', ').replaceAll('"]', ']') : '', type: 'matrix' };
+      }
+      if (state.mode === 'frq') return { answer: state.score, pretty: state.score, type: 'frq', subparts: state.frq };
+      const answer = state.text.trim();
+      return { answer, pretty: answer, type: 'text' };
+    },
     onActivate() {
       const selector = document.getElementById('answer-mode-selector');
       if (ui.getButtonSelectValue(selector) === 'draw') {

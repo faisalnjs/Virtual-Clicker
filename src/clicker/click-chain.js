@@ -1,181 +1,189 @@
-import { convertLatexToAsciiMath } from 'mathlive';
+import { toast } from '/src/modules/ui.js';
 
-export function initializeClickChain({ onSubmit, onActivate }) {
+export function initializeClickChain({ onSubmit, onActivate, captureEditor, restoreEditor, serializeEditor }) {
   const clicker = document.querySelector('.clicker');
   const toggle = document.getElementById('chain-toggle');
   const panel = document.getElementById('click-chain');
-  const grid = document.getElementById('click-chain-grid');
-  const question = document.getElementById('question-input');
+  const tabs = document.getElementById('chain-tabs');
+  const list = document.getElementById('chain-tab-list');
+  const remove = document.getElementById('remove-chain-part');
   const add = document.getElementById('add-chain-part');
   const submit = document.getElementById('submit-chain');
-  const status = document.getElementById('chain-status');
+  const question = document.getElementById('question-input');
+  let parts = [];
+  let active = 0;
+  let singleEditor;
+  let drag = null;
+  let suppressClick = false;
 
-  function updateLabels() {
-    for (const card of grid.children) {
-      card.querySelector('.chain-question').textContent = `${question.value.trim()}`;
+  list.addEventListener('mousedown', event => {
+    if (event.button !== 0 || event.target.closest('input') || event.clientY >= list.getBoundingClientRect().top + list.clientHeight) return;
+    drag = { x: event.clientX, scroll: list.scrollLeft, moved: false };
+    suppressClick = false;
+  });
+  window.addEventListener('mousemove', event => {
+    if (!drag) return;
+    const distance = event.clientX - drag.x;
+    if (Math.abs(distance) > 5) drag.moved = true;
+    if (drag.moved) {
+      list.classList.add('dragging');
+      list.scrollLeft = drag.scroll - distance;
+      event.preventDefault();
     }
+  });
+  window.addEventListener('mouseup', () => {
+    if (!drag) return;
+    suppressClick = drag.moved;
+    drag = null;
+    list.classList.remove('dragging');
+  });
+  list.addEventListener('click', event => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+
+  function render() {
+    list.replaceChildren();
+    parts.forEach((part, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-selected', String(index === active));
+      button.textContent = `${question.value.trim()}${part.suffix}` || 'Part';
+      button.addEventListener('click', () => select(index));
+      button.addEventListener('dblclick', () => editSuffix(index));
+      list.append(button);
+    });
+    remove.disabled = parts.length === 1;
+    add.disabled = parts.length >= 26;
   }
 
-  question.addEventListener('input', updateLabels);
+  function select(index) {
+    if (index === active) return;
+    parts[active].editor = captureEditor();
+    active = index;
+    restoreEditor(parts[active].editor);
+    [...list.children].forEach((button, position) => button.setAttribute('aria-selected', String(position === active)));
+  }
+
+  function editSuffix(index) {
+    const button = list.children[index];
+    if (!button || button.tagName !== 'BUTTON') return;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'chain-tab-edit';
+    input.maxLength = 2;
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', 'Question part');
+    input.value = parts[index].suffix;
+    button.replaceWith(input);
+    const save = () => {
+      parts[index].suffix = input.value.trim().toLowerCase();
+      button.textContent = `${question.value.trim()}${parts[index].suffix}` || 'Part';
+      input.replaceWith(button);
+    };
+    input.addEventListener('blur', save, { once: true });
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.blur();
+        button.focus();
+      }
+    });
+    input.focus();
+    input.select();
+  }
 
   toggle.addEventListener('click', () => {
-    const active = !clicker.classList.contains('chain-active');
-    if (active) onActivate?.();
-    clicker.classList.toggle('chain-active', active);
-    panel.hidden = !active;
-    toggle.setAttribute('aria-pressed', String(active));
+    const enabled = !clicker.classList.contains('chain-active');
+    if (enabled) {
+      onActivate?.();
+      singleEditor = captureEditor();
+      if (!parts.length) parts.push({ suffix: 'a', editor: captureEditor() });
+      restoreEditor(parts[active].editor);
+    } else {
+      parts[active].editor = captureEditor();
+      restoreEditor(singleEditor);
+    }
+    clicker.classList.toggle('chain-active', enabled);
+    panel.hidden = !enabled;
+    tabs.hidden = !enabled;
+    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.innerHTML = enabled ? '<i class="bi bi-collection-fill"></i>' : '<i class="bi bi-collection"></i>';
+    if (enabled) render();
   });
 
-  function addPart() {
-    if (grid.children.length >= 26) return;
-    const card = document.createElement('article');
-    card.className = 'chain-part';
-    card.innerHTML = `<div class="chain-part-header"><strong class="chain-question"></strong><input class="chain-suffix" type="text" maxlength="2" autocomplete="off" aria-label="Question part"><button type="button" class="chain-remove" aria-label="Remove part"><i class="bi bi-x-lg"></i></button></div>
-      <label>Answer mode <select class="chain-mode"><option value="text">Text</option><option value="choice">Multiple Choice</option><option value="math">Math</option><option value="set">Set</option><option value="matrix">Matrix</option><option value="frq">FRQ Score</option></select></label>
-      <div class="chain-answer" data-mode="text"><label>Answer<textarea rows="3" autocomplete="off"></textarea></label></div>
-      <div class="chain-answer" data-mode="choice" hidden><label>Answer<select><option value="">Choose an answer</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></label></div>
-      <div class="chain-answer" data-mode="math" hidden><label>Answer<math-field></math-field></label></div>
-      <div class="chain-answer" data-mode="set" hidden><label>Set type<select><option value="brackets">{ Brackets }</option><option value="vector">&lt; Vector &gt;</option><option value="array">[ Array ]</option><option value="coordinate">( Coordinate )</option><option value="product">⟨ Product ⟩</option></select></label><span>Items</span><div class="chain-set-items"><input type="text" autocomplete="off" aria-label="Set item 1"><button type="button" square class="chain-set-add" aria-label="Add set item" tooltip="Add Set Item"><i class="bi bi-plus"></i></button><button type="button" square class="chain-set-remove" aria-label="Remove set item" tooltip="Remove Set Item" disabled><i class="bi bi-dash"></i></button></div></div>
-      <div class="chain-answer" data-mode="matrix" hidden><span>Matrix</span><div class="chain-matrix"></div><div class="button-grid"><button type="button" data-matrix-add-row>Add row</button><button type="button" data-matrix-remove-row>Remove row</button></div><div class="button-grid"><button type="button" data-matrix-add-column>Add column</button><button type="button" data-matrix-remove-column>Remove column</button></div></div>
-      <div class="chain-answer" data-mode="frq" hidden><label>Score: <output>4</output> / 9<input type="range" min="0" max="9" value="4" step="1"></label></div>`;
-    const suffix = card.querySelector('.chain-suffix');
-    const used = [...grid.querySelectorAll('.chain-suffix')].map(input => input.value.trim().toLowerCase()).filter(value => /^[a-z]{1,2}$/.test(value));
-    const last = Math.max(0, ...used.map(value => [...value].reduce((number, letter) => number * 26 + letter.charCodeAt(0) - 96, 0)));
-    const next = last + 1;
-    suffix.value = next <= 702 ? (next > 26 ? String.fromCharCode(96 + Math.floor((next - 1) / 26)) : '') + String.fromCharCode(97 + (next - 1) % 26) : '';
-    suffix.addEventListener('input', updateLabels);
-    const mode = card.querySelector('.chain-mode');
-    mode.addEventListener('change', () => {
-      card.querySelectorAll('.chain-answer').forEach(element => { element.hidden = element.dataset.mode !== mode.value; });
-    });
-    card.querySelector('.chain-remove').addEventListener('click', () => {
-      if (grid.children.length === 1) return;
-      card.remove();
-      add.disabled = false;
-    });
-    const setItems = card.querySelector('.chain-set-items');
-    const setAdd = card.querySelector('.chain-set-add');
-    const setRemove = card.querySelector('.chain-set-remove');
-    setAdd.addEventListener('click', () => {
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.autocomplete = 'off';
-      input.setAttribute('aria-label', `Set item ${setItems.querySelectorAll('input').length + 1}`);
-      setItems.insertBefore(input, setAdd);
-      setRemove.disabled = false;
-      input.focus();
-    });
-    setRemove.addEventListener('click', () => {
-      const inputs = setItems.querySelectorAll('input');
-      if (inputs.length > 1) inputs[inputs.length - 1].remove();
-      setRemove.disabled = setItems.querySelectorAll('input').length === 1;
-    });
-    const matrix = card.querySelector('.chain-matrix');
-    function addRow() {
-      const count = matrix.firstElementChild?.children.length || 2;
-      const row = document.createElement('div');
-      row.className = 'chain-matrix-row';
-      for (let index = 0; index < count; index++) {
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.autocomplete = 'off';
-        input.setAttribute('aria-label', `Matrix row ${matrix.children.length + 1}, column ${index + 1}`);
-        row.append(input);
-      }
-      matrix.append(row);
-    }
-    addRow();
-    addRow();
-    card.querySelector('[data-matrix-add-row]').addEventListener('click', () => { if (matrix.children.length < 8) addRow(); });
-    card.querySelector('[data-matrix-remove-row]').addEventListener('click', () => { if (matrix.children.length > 1) matrix.lastElementChild.remove(); });
-    card.querySelector('[data-matrix-add-column]').addEventListener('click', () => {
-      if (matrix.firstElementChild.children.length >= 8) return;
-      [...matrix.children].forEach((row, index) => {
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.autocomplete = 'off';
-        input.setAttribute('aria-label', `Matrix row ${index + 1}, column ${row.children.length + 1}`);
-        row.append(input);
-      });
-    });
-    card.querySelector('[data-matrix-remove-column]').addEventListener('click', () => {
-      if (matrix.firstElementChild.children.length > 1) [...matrix.children].forEach(row => row.lastElementChild.remove());
-    });
-    const score = card.querySelector('[data-mode="frq"] input');
-    score.addEventListener('input', () => { card.querySelector('[data-mode="frq"] output').value = score.value; });
-    grid.append(card);
-    updateLabels();
-    add.disabled = grid.children.length >= 26;
-  }
-
-  add.addEventListener('click', addPart);
-  addPart();
-  addPart();
-
+  question.addEventListener('input', () => { if (parts.length) render(); });
+  add.addEventListener('click', () => {
+    if (parts.length >= 26) return;
+    parts[active].editor = captureEditor();
+    const numbers = parts.map(part => part.suffix.trim().toLowerCase()).filter(value => /^[a-z]{1,2}$/.test(value)).map(value => [...value].reduce((number, letter) => number * 26 + letter.charCodeAt(0) - 96, 0));
+    const next = Math.max(0, ...numbers) + 1;
+    const label = next <= 702 ? (next > 26 ? String.fromCharCode(96 + Math.floor((next - 1) / 26)) : '') + String.fromCharCode(97 + (next - 1) % 26) : '';
+    parts.push({ suffix: label, editor: null });
+    active = parts.length - 1;
+    restoreEditor(null);
+    render();
+    list.scrollLeft = list.scrollWidth;
+  });
+  remove.addEventListener('click', () => {
+    if (parts.length === 1) return;
+    parts.splice(active, 1);
+    active = Math.min(active, parts.length - 1);
+    restoreEditor(parts[active].editor);
+    render();
+  });
   submit.addEventListener('click', async () => {
-    if (submit.disabled) return;
-    status.textContent = '';
     const base = question.value.trim().replaceAll(' ', '');
     if (!/^\d{1,10}$/.test(base)) {
-      status.textContent = 'Enter a question number using up to 10 digits.';
+      toast('Enter a question number using up to 10 digits.', 5000, 'error', 'bi bi-hash');
       question.focus();
       return;
     }
-    const parts = [];
+    parts[active].editor = captureEditor();
+    const responses = [];
     const seen = new Set();
-    for (const card of grid.children) {
-      const suffix = card.querySelector('.chain-suffix');
-      const part = suffix.value.trim().toLowerCase();
+    for (let index = 0; index < parts.length; index++) {
+      const part = parts[index].suffix.trim().toLowerCase();
       if (!/^[a-z]{1,2}$/.test(part) || seen.has(part)) {
-        status.textContent = 'Enter a unique letter or pair of letters for each part.';
-        suffix.focus();
+        select(index);
+        toast('Enter a unique letter or pair of letters for each part.', 5000, 'error', 'bi bi-pencil');
+        editSuffix(index);
         return;
       }
       seen.add(part);
-      const mode = card.querySelector('.chain-mode').value;
-      const area = card.querySelector(`[data-mode="${mode}"]`);
-      let answer;
-      let pretty;
-      let type = 'text';
-      if (mode === 'math') {
-        answer = area.querySelector('math-field').value.trim();
-        pretty = answer ? convertLatexToAsciiMath(answer) : '';
-        type = 'latex';
-      } else if (mode === 'set') {
-        const values = [...area.querySelectorAll('.chain-set-items input')].map(input => input.value.replaceAll(',', '').trim()).filter(Boolean);
-        const brackets = { brackets: ['{', '}'], vector: ['<', '>'], array: ['[', ']'], coordinate: ['(', ')'], product: ['⟨', '⟩'] };
-        const [open, close] = brackets[area.querySelector('select').value];
-        answer = values.length ? `${open}${values.join(', ')}${close}` : '';
-        pretty = answer;
-        type = 'array';
-      } else if (mode === 'matrix') {
-        const rows = [...area.querySelectorAll('.chain-matrix-row')].map(row => [...row.querySelectorAll('input')].map(input => input.value.trim()));
-        answer = rows.every(row => row.every(Boolean)) ? JSON.stringify(rows) : '';
-        pretty = answer ? JSON.stringify(rows).replaceAll('["', '[').replaceAll('","', ', ').replaceAll('"]', ']') : '';
-        type = 'matrix';
-      } else if (mode === 'choice') {
-        const value = area.querySelector('select').value;
-        answer = value ? `CHOICE ${value}` : '';
-        pretty = answer;
-      } else {
-        answer = area.querySelector(mode === 'frq' ? 'input' : 'textarea').value.trim();
-        pretty = answer;
-        if (mode === 'frq') type = 'frq';
-      }
-      if (!answer || !pretty) {
-        status.textContent = `Complete the answer for ${base}${part}.`;
-        area.querySelector('input, textarea, select, math-field')?.focus();
+      const answer = serializeEditor(parts[index].editor);
+      if (!answer.answer || !answer.pretty) {
+        select(index);
+        toast(`Complete the answer for ${base}${part}.`, 5000, 'error', 'bi bi-pencil');
         return;
       }
-      parts.push({ question: `${base}${part}`, answer, pretty, type });
+      const { subparts, ...response } = answer;
+      responses.push({ question: `${base}${part}`, ...response });
+      if (subparts) {
+        for (const [subindex, value] of subparts.entries()) {
+          if (!value.trim()) continue;
+          if (part.length !== 1) {
+            select(index);
+            toast('FRQ parts with answers require a single-letter part label.', 5000, 'error', 'bi bi-pencil');
+            return;
+          }
+          responses.push({ question: `${base}${part}${String.fromCharCode(97 + subindex)}`, answer: value.trim(), pretty: value.trim(), type: 'frq' });
+        }
+      }
+    }
+    if (responses.length > 26 || new Set(responses.map(response => response.question)).size !== responses.length) {
+      toast('Use at most 26 distinct responses, including FRQ subparts.', 5000, 'error', 'bi bi-pencil');
+      return;
     }
     submit.disabled = true;
-    status.textContent = 'Submitting…';
     try {
-      const sent = await onSubmit(parts);
-      status.textContent = sent ? 'All parts submitted. You can edit and submit them again.' : '';
+      const sent = await onSubmit(responses);
+      if (sent) toast('All parts submitted. You can edit and submit them again.', 5000, 'success', 'bi bi-check-circle');
     } catch (error) {
-      status.textContent = error.message || 'Could not submit the parts. Please try again.';
+      toast(error.message || 'Could not submit the parts. Please try again.', 5000, 'error', 'bi bi-x-circle');
     } finally {
       submit.disabled = false;
     }
