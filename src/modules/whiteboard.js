@@ -77,8 +77,11 @@ function toggle() {
     return;
   }
   viewer.toggleAttribute('hidden');
-  if (viewer.hidden) disconnect();
-  else connect();
+  if (viewer.hidden) {
+    disconnect();
+  } else {
+    connect();
+  }
   renderScene();
   setTimeout(() => {
     requestAnimationFrame(autoFocus);

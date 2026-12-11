@@ -263,7 +263,7 @@ export async function renderStore(domain) {
   var featuredTheme = themes.filter(t => t[3] && (t[0] !== document.body.getAttribute('data-theme')))[Math.floor(Math.random() * themes.filter(t => t[3] && (t[0] !== document.body.getAttribute('data-theme'))).length)];
   const checksText = document.createElement("p");
   checksText.classList = 'checks-text';
-  checksText.innerHTML = `<i class="bi bi-check2-circle"></i> You've got ${checks} Check${checks == 1 ? '' : 's'} available to spend!`;
+  checksText.innerHTML = `<i class="bi bi-check2-circle"></i> You've got ${checks} Check${(checks == 1) ? '' : 's'} available to spend!`;
   if (!auth.continueWithoutAPI) store.appendChild(checksText);
   if (featuredTheme) {
     const promo = document.createElement("div");
@@ -325,7 +325,7 @@ export async function renderStore(domain) {
         if (checks >= featuredTheme[3]) {
           ui.modal({
             title: `Purchase ${featuredTheme[1] || featuredTheme[0]} Theme`,
-            body: `<p>Are you sure you want to purchase the ${featuredTheme[1] || featuredTheme[0]} theme for ${featuredTheme[3]} Check${featuredTheme[3] == 1 ? '' : 's'}? You have ${checks} Check${checks == 1 ? '' : 's'} and will have ${checks - featuredTheme[3]} Check${(checks - featuredTheme[3]) == 1 ? '' : 's'} remaining.</p>`,
+            body: `<p>Are you sure you want to purchase the ${featuredTheme[1] || featuredTheme[0]} theme for ${featuredTheme[3]} Check${featuredTheme[3] == 1 ? '' : 's'}? You have ${checks} Check${(checks == 1) ? '' : 's'} and will have ${checks - featuredTheme[3]} Check${(checks - featuredTheme[3]) == 1 ? '' : 's'} remaining.</p>`,
             buttons: [
               {
                 text: 'Cancel',
@@ -523,7 +523,7 @@ export async function renderStore(domain) {
         if (checks >= theme[3]) {
           ui.modal({
             title: `Purchase ${name} Theme`,
-            body: `<p>Are you sure you want to purchase the ${name} theme for ${theme[3]} Check${theme[3] == 1 ? '' : 's'}? You have ${checks} Check${checks == 1 ? '' : 's'} and will have ${checks - theme[3]} Check${(checks - theme[3]) == 1 ? '' : 's'} remaining.</p>`,
+            body: `<p>Are you sure you want to purchase the ${name} theme for ${theme[3]} Check${theme[3] == 1 ? '' : 's'}? You have ${checks} Check${(checks == 1) ? '' : 's'} and will have ${checks - theme[3]} Check${(checks - theme[3]) == 1 ? '' : 's'} remaining.</p>`,
             buttons: [
               {
                 text: 'Cancel',
@@ -597,7 +597,9 @@ export async function renderStore(domain) {
   const freeThemesGridSuggestTheme = document.createElement("div");
   freeThemesGridSuggestTheme.classList = 'theme-item suggest-theme';
   freeThemesGridSuggestTheme.innerHTML = `<i class="bi bi-plus-lg"></i>`;
-  freeThemesGridSuggestTheme.onclick = ui.suggestionsModal;
+  freeThemesGridSuggestTheme.onclick = () => {
+    ui.suggestionsModal(null, null, 'Theme');
+  };
   freeThemesGrid.appendChild(freeThemesGridSuggestTheme);
   store.appendChild(freeThemesGrid);
   const premiumThemesGridText = document.createElement("b");
@@ -606,7 +608,9 @@ export async function renderStore(domain) {
   const premiumThemesGridSuggestTheme = document.createElement("div");
   premiumThemesGridSuggestTheme.classList = 'theme-item suggest-theme';
   premiumThemesGridSuggestTheme.innerHTML = `<i class="bi bi-plus-lg"></i>`;
-  premiumThemesGridSuggestTheme.onclick = ui.suggestionsModal;
+  premiumThemesGridSuggestTheme.onclick = () => {
+    ui.suggestionsModal(null, null, 'Theme');
+  };
   premiumThemesGrid.appendChild(premiumThemesGridSuggestTheme);
   store.appendChild(premiumThemesGrid);
   const animatedThemesGridText = document.createElement("b");
@@ -615,7 +619,9 @@ export async function renderStore(domain) {
   const animatedThemesGridSuggestTheme = document.createElement("div");
   animatedThemesGridSuggestTheme.classList = 'theme-item suggest-theme';
   animatedThemesGridSuggestTheme.innerHTML = `<i class="bi bi-plus-lg"></i>`;
-  animatedThemesGridSuggestTheme.onclick = ui.suggestionsModal;
+  animatedThemesGridSuggestTheme.onclick = () => {
+    ui.suggestionsModal(null, null, 'Theme');
+  };
   animatedThemesGrid.appendChild(animatedThemesGridSuggestTheme);
   store.appendChild(animatedThemesGrid);
   const costInfo = document.createElement("ul");
@@ -1055,8 +1061,11 @@ try {
       control.setAttribute('tooltip', audio.paused ? 'Play Theme Audio' : 'Pause Theme Audio');
     };
     control.onclick = async () => {
-      if (audio.paused) await audio.play();
-      else audio.pause();
+      if (audio.paused) {
+        await audio.play();
+      } else {
+        audio.pause();
+      }
     };
     audio.onplay = updateControl;
     audio.onpause = updateControl;
@@ -1085,15 +1094,44 @@ try {
   updateBalloonHueRotate();
 
   let lipskys = null;
+  const lipskyPreference = "seasonal-lipskys-enabled";
+
+  function addLipskyToggle(start, icon) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "icon";
+    button.innerHTML = `<i class="bi bi-${icon}"></i>`;
+    function update(enabled) {
+      if (enabled) {
+        if (lipskys === null) start();
+      } else {
+        clearInterval(lipskys);
+        lipskys = null;
+        document.querySelectorAll('[data-seasonal-lipsky]').forEach(element => element.remove());
+      }
+      const label = enabled ? "Stop Lipskys" : "Start Lipskys";
+      button.setAttribute("tooltip", label);
+      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-pressed", String(enabled));
+    }
+    button.addEventListener("click", () => {
+      const enabled = button.getAttribute("aria-pressed") !== "true";
+      localStorage.setItem(lipskyPreference, String(enabled));
+      update(enabled);
+    });
+    document.getElementById("controls-container")?.appendChild(button);
+    update(localStorage.getItem(lipskyPreference) !== "false");
+  }
 
   if ((new Date().getMonth() === 9) && (new Date().getDate() === 20)) {
-    lipskys = setInterval(() => {
+    const startLipskys = () => lipskys = setInterval(() => {
       const w = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
       const startX = Math.random() * (window.innerWidth - w);
       const duration = 10000 * (window.innerHeight / 1000);
 
       const fallingLipsky = document.createElement("img");
       fallingLipsky.className = "star";
+      fallingLipsky.dataset.seasonalLipsky = "";
       fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky.png';
       fallingLipsky.style.width = `${w}px`;
       fallingLipsky.style.position = "fixed";
@@ -1149,17 +1187,9 @@ try {
       }
       requestAnimationFrame(dodgeLoop);
     }, 700);
-    const stopLipsky = document.createElement("button");
-    stopLipsky.className = "icon";
-    stopLipsky.onclick = () => {
-      clearInterval(lipskys);
-      stopLipsky.remove();
-    };
-    stopLipsky.innerHTML = '<i class="bi bi-cake2"></i>';
-    stopLipsky.setAttribute("tooltip", "Stop Lipskys");
-    document.getElementById("controls-container").appendChild(stopLipsky);
+    addLipskyToggle(startLipskys, "cake2");
   } else if ((Date.now() < new Date(`${new Date().getFullYear()}-12-25`).getTime()) && (Date.now() > new Date(`${new Date().getFullYear()}-12-01`).getTime())) {
-    lipskys = setInterval(() => {
+    const startLipskys = () => lipskys = setInterval(() => {
       const w = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
       const startX = Math.random() * (window.innerWidth - w);
       const duration = 10000 * (window.innerHeight / 1000);
@@ -1167,6 +1197,7 @@ try {
       const fallingLipsky = document.createElement("img");
       fallingLipsky.className = "star";
       fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky-holidays.png';
+      fallingLipsky.dataset.seasonalLipsky = "";
       fallingLipsky.style.width = `${w}px`;
       fallingLipsky.style.position = "fixed";
       fallingLipsky.style.left = `${startX}px`;
@@ -1221,17 +1252,9 @@ try {
       }
       requestAnimationFrame(dodgeLoop);
     }, 700);
-    const stopLipsky = document.createElement("button");
-    stopLipsky.className = "icon";
-    stopLipsky.onclick = () => {
-      clearInterval(lipskys);
-      stopLipsky.remove();
-    };
-    stopLipsky.innerHTML = '<i class="bi bi-stars"></i>';
-    stopLipsky.setAttribute("tooltip", "Stop Lipskys");
-    document.getElementById("controls-container").appendChild(stopLipsky);
+    addLipskyToggle(startLipskys, "stars");
   } else if ((Date.now() < new Date(`${new Date().getFullYear()}-10-31`).getTime()) && (Date.now() > new Date(`${new Date().getFullYear()}-10-23`).getTime())) {
-    lipskys = setInterval(() => {
+    const startLipskys = () => lipskys = setInterval(() => {
       const w = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
       const startX = Math.random() * (window.innerWidth - w);
       const duration = 10000 * (window.innerHeight / 1000);
@@ -1239,6 +1262,7 @@ try {
       const fallingLipsky = document.createElement("img");
       fallingLipsky.className = "star";
       fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky-pumpkin.png';
+      fallingLipsky.dataset.seasonalLipsky = "";
       fallingLipsky.style.width = `${w}px`;
       fallingLipsky.style.position = "fixed";
       fallingLipsky.style.left = `${startX}px`;
@@ -1293,15 +1317,7 @@ try {
       }
       requestAnimationFrame(dodgeLoop);
     }, 700);
-    const stopLipsky = document.createElement("button");
-    stopLipsky.className = "icon";
-    stopLipsky.onclick = () => {
-      clearInterval(lipskys);
-      stopLipsky.remove();
-    };
-    stopLipsky.innerHTML = '<i class="bi bi-stars"></i>';
-    stopLipsky.setAttribute("tooltip", "Stop Lipskys");
-    document.getElementById("controls-container").appendChild(stopLipsky);
+    addLipskyToggle(startLipskys, "stars");
   }
 
   let typed = '';
