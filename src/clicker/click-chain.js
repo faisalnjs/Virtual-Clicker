@@ -110,7 +110,6 @@ export function initializeClickChain({ onSubmit, onActivate }) {
 
   add.addEventListener('click', addPart);
   addPart();
-  addPart();
 
   submit.addEventListener('click', async () => {
     if (submit.disabled) return;
