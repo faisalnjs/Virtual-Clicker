@@ -537,6 +537,7 @@ body:has(.topbar) {
 
 [data-modal-page="store"]:has(.promo button:hover) .theme-item:not(:has(button:hover)),
 [data-modal-page="store"]:has(.promo button:hover) [data-modal-buttons],
+[data-modal-page="store"]:has(.promo button:hover) .theme-store-controls,
 [data-modal-page="store"]:has(.themes-grid .theme-item button:hover) .promo,
 [data-modal-page="store"]:has(.themes-grid .theme-item button:hover)
   .theme-item:not(:has(button:hover)),
@@ -635,6 +636,7 @@ body:has(.topbar) {
   background-repeat: no-repeat !important;
   border: 2px solid var(--accent-color);
   transition: border-right-width 0.25s ease-in-out;
+  position: relative;
 }
 
 [data-modal-page="store"] .themes-grid .theme-item:hover {

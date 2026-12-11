@@ -266,6 +266,9 @@ export function initializeSuggestions() {
     if (event.data?.type === 'suggestions-updated') refresh();
   });
   setInterval(refresh, 30000);
-  if (location.hash === '#suggestions') openSuggestions();
-  else refresh();
+  if (location.hash === '#suggestions') {
+    openSuggestions();
+  } else {
+    refresh();
+  }
 }
