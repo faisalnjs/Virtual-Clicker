@@ -3,8 +3,9 @@
   background-color: inherit;
 }
 
-body:has(> video) {
+body:has(> video)[data-theme] {
   background-color: inherit;
+  background-image: none !important;
 }
 
 :root {
