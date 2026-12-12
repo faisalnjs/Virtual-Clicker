@@ -777,6 +777,7 @@ label:has(i) {
 
 .whiteboard-wrapper {
   height: calc(100% - 3rem);
+  min-height: 200px;
   margin-top: 0.5rem;
   border-radius: 0.5rem;
   overflow: hidden;
