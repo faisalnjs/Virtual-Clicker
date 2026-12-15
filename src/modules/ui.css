@@ -157,6 +157,7 @@ div[data-modal-buttons] {
 div[data-modal-actions] {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   gap: 0.25rem;
   margin-top: 0.25rem;
 }
@@ -328,8 +329,8 @@ div[data-color-input] > div[data-color-preview]:hover {
   bottom: -2rem;
 }
 
-*:has(> [tooltip]),
-*:has(> [aria-label]) {
+*:has(> [tooltip]):not(dialog),
+*:has(> [aria-label]):not(dialog) {
   position: relative;
   overflow: visible !important;
 }
@@ -554,7 +555,7 @@ body:has(.topbar) {
 }
 
 [data-modal-page="store"] .promo {
-  padding: 25px 35px;
+  padding: min(25px, 3vh) min(35px, 4vw);
   background: linear-gradient(90deg, var(--background-color) 0%, var(--surface-color) 100%);
   background-position: center 60% !important;
   background-size: cover !important;
@@ -599,6 +600,8 @@ body:has(.topbar) {
   justify-content: center;
   gap: 0.5rem;
   border: 3px solid var(--accent-color);
+  max-width: 100%;
+  overflow: hidden;
 }
 
 [data-modal-page="store"] .promo .promo-inner i {
@@ -926,7 +929,8 @@ body > video {
   opacity: 1;
   transition: 0.25s background-color;
   overflow-x: hidden;
-  width: calc(60vw - 2rem);
+  width: 100%;
+  max-width: min(calc(100vw - 2rem), 950px) !important;
 }
 
 [data-modal-page="pets"]::-webkit-scrollbar {

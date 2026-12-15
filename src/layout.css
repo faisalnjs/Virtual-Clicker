@@ -143,10 +143,10 @@ div.spacer {
 }
 
 #chain-tab-list {
-	display: flex;
-	gap: 0.25rem;
-	overflow-x: scroll;
-	cursor: grab;
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: scroll;
+  cursor: grab;
 }
 
 #chain-tab-list.dragging,
@@ -161,7 +161,7 @@ div.spacer {
 }
 
 #add-chain-part {
-	margin-left: auto;
+  margin-left: auto;
 }
 
 .chain-tab-edit {
@@ -689,7 +689,8 @@ label:has(i) {
   flex-shrink: 0;
 }
 
-#suggestions-grid {
+#suggestions-grid,
+#bug-reports-grid {
   grid-template-columns: 1fr;
 }
 
@@ -777,6 +778,7 @@ label:has(i) {
 
 .whiteboard-wrapper {
   height: calc(100% - 3rem);
+  min-height: 200px;
   margin-top: 0.5rem;
   border-radius: 0.5rem;
   overflow: hidden;
