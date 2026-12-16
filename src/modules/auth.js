@@ -140,6 +140,12 @@ export async function sync(hideWelcome = true, returnFunction = null) {
                 r = (r && (typeof r === "object")) ? r : {};
                 var password = storage.get("password");
                 const settings = (r.settings && (typeof r.settings === "object") && !Array.isArray(r.settings)) ? r.settings : {};
+                if (settings.customSymbols && (typeof settings.customSymbols === "object") && !Array.isArray(settings.customSymbols)) {
+                    storage.set("customSymbols", settings.customSymbols);
+                } else {
+                    storage.delete("customSymbols");
+                }
+                window.dispatchEvent(new Event("custom-symbols-updated"));
                 if (!hideWelcome) ui.toast("Welcome back!", 3000, "success", "bi bi-key");
                 const combinedSettings = sortKeys({
                     ...Object.fromEntries(

@@ -4,6 +4,8 @@ import * as ui from "/src/modules/ui.js";
 import storage from "/src/modules/storage.js";
 import * as auth from "/src/modules/auth.js";
 import * as themes from "/src/themes/themes.js";
+import { maybeShowWrapped } from "/src/modules/virtual-wrapped.js";
+import Element from "/src/modules/element.js";
 
 import { autocomplete } from "/src/symbols/symbols.js";
 import { unixToTimeString } from "/src/modules/time.js";
@@ -64,7 +66,7 @@ try {
       for (let row = 6; row > 0; row--) {
         period = document.getElementById("period-input").value;
         const code = period + row.toString() + col.toString();
-        const button = new ui.Element("button", "", {
+        const button = new Element("button", "", {
           click: () => {
             document.querySelector(".code-input").value = code;
             ui.view("settings/code");
@@ -80,7 +82,7 @@ try {
         for (let row = 6; row > 0; row--) {
           period = document.getElementById("period-input").value;
           const code = period + row.toString() + col.toString();
-          const button = new ui.Element("button", "", {
+          const button = new Element("button", "", {
             click: () => {
               document.querySelector(".code-input").value = code;
               ui.view("settings/code");
@@ -634,6 +636,7 @@ try {
         history = bulkLoad.history || [];
         var course = bulkLoad.course || {};
         themes.showBirthday(bulkLoad.birthday);
+        maybeShowWrapped();
         if (document.querySelector('.alert')) {
           var clicker_announcement = JSON.parse(course.clicker_announcement || '{}');
           if ((clicker_announcement.image || clicker_announcement.title || clicker_announcement.content || clicker_announcement.link) && (clicker_announcement.expires ? new Date(`${clicker_announcement.expires}T${extendedSchedule[parseInt(storage.get("code").slice(0, 1))][1]}:00`) > new Date() : true)) {
@@ -1186,7 +1189,7 @@ try {
   // Disable developer mode button
   if (storage.get("developer")) {
     document.querySelector(`[data-modal-page="reset"]`).append(
-      new ui.Element("button", "Disable Developer Mode", {
+      new Element("button", "Disable Developer Mode", {
         "click": () => {
           storage.delete("developer");
         },

@@ -17,6 +17,7 @@ import { initializeSuggestions } from "./modules/suggestions.js";
 import { initializeBugReports } from "./modules/bug-reports.js";
 import { registerServiceWorker } from "/src/modules/service-worker.js";
 import { initializePets } from "/src/modules/pets.js";
+import { initializeWrapped } from "/src/modules/virtual-wrapped.js";
 import "/src/modules/whiteboard.js";
 
 try {
@@ -25,6 +26,7 @@ try {
   initializeSuggestions();
   initializeBugReports();
   initializePets();
+  initializeWrapped();
 
   updateVersionString();
   function updateVersionString(beta = false) {

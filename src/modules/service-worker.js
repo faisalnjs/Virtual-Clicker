@@ -44,7 +44,6 @@ function setThemeColorMeta(color) {
   meta.setAttribute("content", color);
 }
 
-
 export async function notifySuggestionResponses(count, seatCode) {
   if (localStorage.getItem("suggestion-notifications-disabled") === "true") return false;
   if (!count || !window.isSecureContext || !("Notification" in window) || !("serviceWorker" in navigator) || (Notification.permission !== "granted")) return false;

@@ -228,6 +228,14 @@ export function initializeThemeEditor() {
   });
 }
 
+function addThemeCopyright(parent, theme) {
+  if ((typeof theme[10] !== "string") || !theme[10].trim()) return;
+  const copyright = document.createElement("small");
+  copyright.className = "theme-copyright";
+  copyright.textContent = theme[10];
+  parent.appendChild(copyright);
+}
+
 export async function renderStore(domain) {
   const store = document.querySelector(`[data-modal-page="store"]`);
   if (!store) return;
@@ -274,6 +282,7 @@ export async function renderStore(domain) {
     promoInner.innerHTML = `<i class="bi bi-${featuredTheme[2] || 'backpack'}"></i>${featuredTheme[1] || featuredTheme[0]}<i class="bi bi-${featuredTheme[2] || 'backpack'}"></i>`;
     promo.appendChild(promoInner);
     if (featuredTheme[0] === "daily") daily.addCopyright(promo);
+    else addThemeCopyright(promo, featuredTheme);
     const promoButton = document.createElement("button");
     promoButton.textContent = ownedThemes.includes(featuredTheme[0]) ? "Owned" : "Preview Theme";
     promoButton.addEventListener("mouseover", () => {
@@ -468,6 +477,7 @@ export async function renderStore(domain) {
     }
     themeItem.innerHTML = `${theme[2] ? `<i class="bi bi-${theme[2]}"></i>` : ''}${theme[5] ? `<i class="bi bi-badge-hd-fill hd"></i>` : ''}${theme[6] ? `<i class="bi bi-stars animated"></i>` : ''}${theme[7] ? `<i class="bi bi-border pattern"></i>` : ''}${theme[8] ? `<i class="bi bi-palette2 colorized"></i>` : ''}${theme[9] ? `<i class="bi bi-volume-up-fill audio"></i>` : ''}${(value === "daily") ? `<i class="bi bi-dice-5 random"></i>` : ''}<h5>${name}</h5>${theme[3] ? `<p>${theme[3]} Check${theme[3] == 1 ? '' : 's'}</p>` : ''}${theme[3] ? `<small class="theme-popularity"><i class="bi bi-people-fill"></i> ${themePopularity[value] || 0}</small>` : ''}${theme[4] && theme[4].length ? `<small>Requires: ${theme[4].map(t => themes.find(th => th[0] == t)[1] || t).join(', ')}</small>` : ''}`;
     if (value === "daily") daily.addCopyright(themeItem);
+    else addThemeCopyright(themeItem, theme);
     if (value === initialTheme) themeItem.classList.add('selected');
     const themeButton = document.createElement("button");
     themeButton.textContent = (value === initialTheme) ? "Applied" : (ownedThemes.includes(theme[0]) ? "Owned" : "Preview");
